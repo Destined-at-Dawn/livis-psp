@@ -1,0 +1,42 @@
+{
+  "apiVersion": "psp/v1",
+  "id": "org.example.hello",
+  "version": "0.1.0",
+  "name": "Hello",
+  "description": "最小示例插件：一个能力，返回一句问候。不联网、不读写文件。",
+  "author": {"name": "PSP contributors"},
+  "source": {"license": "MIT", "distribution": "bundled"},
+  "runtime": {"type": "python", "entry": "capabilities.py"},
+  "platform": ["windows", "macos", "linux"],
+  "capabilities": [
+    {
+      "name": "hello.greet",
+      "summary": "返回一句带名字的问候",
+      "engines": ["builtin"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {"name": {"type": "string", "description": "要问候的人"}}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {"text": {"type": "string"}}
+      }
+    }
+  ],
+  "permissions": {
+    "filesystem": {"read": [], "write": []},
+    "network": false,
+    "process": {},
+    "device": []
+  },
+  "provenance": [
+    {
+      "engine": "builtin",
+      "mode": "reimplemented",
+      "license": "MIT",
+      "notes": "本示例为原创代码，无上游来源"
+    }
+  ],
+  "security": {"defaultReadOnly": true}
+}

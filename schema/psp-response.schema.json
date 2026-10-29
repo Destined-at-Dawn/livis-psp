@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/psp/v1/response.schema.json",
+  "title": "PSP 统一响应 v1",
+  "type": "object",
+  "required": ["request_id", "status", "duration_ms"],
+  "properties": {
+    "request_id": {"type": "string"},
+    "status": {"enum": ["ok", "error", "unsupported", "timeout", "cancelled"]},
+    "data": {},
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "capability": {"type": "string"},
+        "engine": {"type": "string"},
+        "engine_version": {"type": "string"},
+        "params": {"type": "object"},
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {"type": "string"},
+              "name": {"type": "string"},
+              "sha256": {"type": "string"},
+              "bytes": {"type": "integer"}
+            }
+          }
+        },
+        "output_summary": {"type": "string"},
+        "notes": {"type": "array", "items": {"type": "string"}},
+        "env": {"type": "object"},
+        "recorded_at": {"type": "string"}
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "error": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["code", "message"],
+          "properties": {
+            "code": {"type": "string", "pattern": "^PSP-E\\d{3}$"},
+            "message": {"type": "string"},
+            "detail": {}
+          }
+        }
+      ]
+    },
+    "duration_ms": {"type": "integer", "minimum": 0}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "ok"}}},
+      "then": {"properties": {"error": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"status": {"enum": ["error", "unsupported", "timeout", "cancelled"]}}},
+      "then": {"properties": {"error": {"type": "object"}}}
+    }
+  ]
+}

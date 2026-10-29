@@ -1,0 +1,144 @@
+# PSP · Plugin Standard Protocol
+
+一套把外部开源项目接进宿主的统一标准：清单、能力、权限、运行时、生命周期、证据、验收。
+宿主决定接口、权限与体验；外部项目只是可替换的能力提供者。
+
+参考实现用 Python 标准库写成，不绑定任何具体宿主。`Livis` 是第一个接入方，也是本规范的
+主要驱动场景，但规范本身不依赖它。
+
+## 为什么需要它
+
+把第 N 个 GitHub 项目接进产品时，通常会发生这些事：
+
+1. 每个项目的命令、参数、输出格式都不一样，Agent 需要记住 N 套调用方式。
+2. 上游改了参数或停止维护，宿主得跟着改。
+3. 有人把"公开可读"当成"允许复制"，把许可不明的代码搬进闭源产品。
+4. 装上插件后整个应用崩了，卸载后用户数据也没了。
+5. 出了问题拿不出证据：不知道当时用的哪个引擎、哪个版本、什么参数。
+
+PSP 对这五件事各给一个明确回答：统一协议、适配器隔离、来源留痕、生命周期隔离、
+证据记录。
+
+## 四个角色
+
+```
+外部项目（provider）       apkq / jadx / apktool / markitdown ...
+        │ 只能通过这三种方式接触
+        ├── API / CLI 调用            （不改上游代码）
+        ├── 许可证允许时复用源码       （必须锁 commit、留 NOTICE）
+        └── 只参考原理，独立实现       （最常见、最安全）
+        ▼
+适配器（adapter）          把上面的能力包成统一 capability
+        ▼
+插件（plugin）              manifest + capabilities + permissions + provenance
+        ▼
+宿主（host）               路由、权限、调度、UI、审计
+```
+
+**核心原则**：宿主拥有接口与体验，插件只是能力提供者。换掉上游项目时，插件 ID 与
+capability 名不变，调用方不需要改。
+
+## 一个最小插件
+
+```
+hello-plugin/
+├── plugin.json        # 清单：身份、能力、权限、来源
+└── capabilities.py    # 实现：handle(capability, params, ctx)
+```
+
+`plugin.json`：
+
+```json
+{
+  "apiVersion": "psp/v1",
+  "id": "org.example.hello",
+  "version": "0.1.0",
+  "name": "Hello",
+  "description": "最小示例",
+  "author": {"name": "example"},
+  "source": {"license": "MIT", "distribution": "bundled"},
+  "runtime": {"type": "python", "entry": "capabilities.py"},
+  "platform": ["windows", "macos", "linux"],
+  "capabilities": [{
+    "name": "hello.greet",
+    "summary": "返回一句问候",
+    "engines": ["builtin"],
+    "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}},
+    "outputSchema": {"type": "object", "properties": {"text": {"type": "string"}}}
+  }],
+  "permissions": {"network": false, "process": [], "device": []},
+  "provenance": [{"engine": "builtin", "mode": "reimplemented", "license": "MIT"}],
+  "security": {"defaultReadOnly": true}
+}
+```
+
+`capabilities.py`：
+
+```python
+from psp.errors import PspError
+
+def handle(capability, params, ctx):
+    if capability == "hello.greet":
+        return {"data": {"text": f"你好，{params.get('name', '世界')}"},
+                "engine": "builtin", "engine_version": "1",
+                "warnings": []}
+    raise PspError("PSP-E015", f"未实现：{capability}")
+```
+
+运行：
+
+```bash
+python -m psp validate examples/hello-plugin
+python -m psp install examples/hello-plugin
+python -m psp exec --capability hello.greet --params '{"name":"Ada"}'
+```
+
+## 规范内容
+
+| 文档 | 内容 |
+|---|---|
+| [docs/PLUGIN_STANDARD.md](docs/PLUGIN_STANDARD.md) | 清单字段、能力、权限、运行时、生命周期、协议、证据的完整定义 |
+| [docs/PLUGIN_INTEGRATION_SOP.md](docs/PLUGIN_INTEGRATION_SOP.md) | 从发现仓库到发布的十步流程，每步的产出物与门禁 |
+| [docs/REFERENCE_REPOS.md](docs/REFERENCE_REPOS.md) | 已审计的上游项目：真实许可证、可复用边界、风险 |
+| [docs/PLUGIN_DECISIONS.md](docs/PLUGIN_DECISIONS.md) | 架构决策记录：为什么这样定，否决了什么 |
+| [schema/](schema/) | JSON Schema，供编辑器与 CI 校验 |
+
+## 代码结构
+
+```
+psp/            校验器、注册表、运行时、协议、证据
+plugins/        实际插件（目前一个：apk-inspector）
+tests/          99 个测试 + 合成 APK 夹具
+schema/         JSON Schema
+docs/           规范与流程
+examples/       最小示例
+tools/          辅助脚本
+```
+
+## 已实现 / 未实现
+
+**已实现并测试**
+
+- 清单校验（必填、格式、枚举、能力与权限一致性、来源留痕）
+- 注册表：安装、升级保留旧版、启停、健康检查、卸载保留目录、能力发现
+- 运行时：Python 进程内、external-cli 子进程（argv 直传、超时、输出限量）
+- 协议：版本化请求响应、稳定错误码、分页、取消、大输出截断
+- 证据：输入哈希、引擎与版本、参数脱敏、可复现命令
+- APK Inspector：DEX 与二进制 Manifest 解析、分类搜索、组合查询、日志归因、报告
+- 99 个单元与端到端测试，含合成 APK 夹具（多 DEX、中英文、中文含空格路径）
+
+**明确未实现**
+
+- `mcp` / `rest` / `native` 三种 runtime：遇到即报 `PSP-E015`，不假装支持
+- APK 按需反编译与 Smali：依赖 jadx / apktool，未安装时返回 `unsupported` 并给原因
+- 字符串到类的反向引用：需要解析字节码，当前只报字符串存在性与所在 DEX
+- GUI、Android 端桥接：不在本仓库范围
+
+## 状态
+
+`psp/v1` 草案，0.1.0。API 主版本一旦发布不再变更语义；新增字段只能向后兼容。
+
+## 许可
+
+MIT。第三方组件的许可见 [docs/REFERENCE_REPOS.md](docs/REFERENCE_REPOS.md)。
+插件内引用的外部项目各自保留原许可，本仓库不重新授权它们的代码。

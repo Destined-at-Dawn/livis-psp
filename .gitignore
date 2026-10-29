@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# PSP 运行时数据（注册表、已安装插件副本）
+.psp/
+psp-home/
+
+# 测试与调试产物
+*.apk
+!tests/**/*.apk
+/tmp/
+/dist/
+/build/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store

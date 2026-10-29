@@ -1,0 +1,272 @@
+{
+  "apiVersion": "psp/v1",
+  "id": "org.livis.apk-inspector",
+  "version": "0.1.0",
+  "name": "APK Inspector",
+  "description": "从一段 logcat、界面字符串、类名或资源名出发，定位 APK 内相关的类与方法，并按需给出证据。只读分析，不安装、不运行、不联网。",
+  "author": {
+    "name": "LIVIS-PSP contributors",
+    "url": "https://github.com/"
+  },
+  "source": {
+    "repo": "https://github.com/Destined-at-Dawn/livis-psp",
+    "commit": "n/a",
+    "license": "MIT",
+    "distribution": "bundled"
+  },
+  "runtime": {
+    "type": "python",
+    "entry": "capabilities.py"
+  },
+  "platform": ["windows", "macos", "linux"],
+  "capabilities": [
+    {
+      "name": "apk.inspect",
+      "summary": "读取包名、版本、SDK、权限、四大组件与 DEX 概况",
+      "engines": ["axml", "dex"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["apk_path"],
+        "properties": {"apk_path": {"type": "string", "description": "用户显式选择的 APK 路径"}}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "package": {"type": "string"},
+          "versionName": {"type": ["string", "null"]},
+          "permissions": {"type": "array"},
+          "components": {"type": "object"},
+          "dex": {"type": "object"}
+        }
+      }
+    },
+    {
+      "name": "apk.search",
+      "summary": "按字符串、类、方法、字段分类搜索",
+      "engines": ["dex"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["apk_path", "query"],
+        "properties": {
+          "apk_path": {"type": "string"},
+          "query": {"type": "string"},
+          "kind": {"type": "string", "enum": ["any", "string", "class", "method", "field"]},
+          "regex": {"type": "boolean"},
+          "case_sensitive": {"type": "boolean"},
+          "limit": {"type": "integer", "minimum": 1, "maximum": 2000},
+          "page": {"type": "integer", "minimum": 1},
+          "page_size": {"type": "integer", "minimum": 1, "maximum": 500}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "total": {"type": "integer"},
+          "counts": {"type": "object"},
+          "results": {"type": "object"}
+        }
+      }
+    },
+    {
+      "name": "apk.search.combined",
+      "summary": "多线索组合搜索，支持 and / or",
+      "engines": ["dex"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["apk_path", "terms"],
+        "properties": {
+          "apk_path": {"type": "string"},
+          "mode": {"type": "string", "enum": ["and", "or"]},
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["value"],
+              "properties": {
+                "kind": {"type": "string"},
+                "value": {"type": "string"},
+                "regex": {"type": "boolean"}
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {"mode": {"type": "string"}, "total": {"type": "integer"}, "results": {"type": "array"}}
+      }
+    },
+    {
+      "name": "apk.references",
+      "summary": "查询类、字段的定义与所属方法；字符串仅确认存在与所在 DEX",
+      "engines": ["dex"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["apk_path", "target"],
+        "properties": {
+          "apk_path": {"type": "string"},
+          "target": {
+            "type": "object",
+            "required": ["kind", "value"],
+            "properties": {
+              "kind": {"type": "string", "enum": ["class", "string"]},
+              "value": {"type": "string"}
+            }
+          }
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "apk.class.decompile",
+      "summary": "按需反编译指定类（需要 jadx；未安装时返回 unsupported）",
+      "engines": ["jadx"],
+      "requires": {"process": true},
+      "inputSchema": {
+        "type": "object",
+        "required": ["apk_path", "class_name"],
+        "properties": {
+          "apk_path": {"type": "string"},
+          "class_name": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "apk.smali.inspect",
+      "summary": "查看指定类的 Smali（需要 apktool；未安装时返回 unsupported）",
+      "engines": ["apktool"],
+      "requires": {"process": true},
+      "inputSchema": {
+        "type": "object",
+        "required": ["apk_path", "class_name"],
+        "properties": {
+          "apk_path": {"type": "string"},
+          "class_name": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "apk.log.triage",
+      "summary": "解析 logcat 原文，抽出包名、异常与堆栈帧，生成候选搜索",
+      "engines": ["builtin"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string"},
+          "log_path": {"type": "string"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "packages": {"type": "array"},
+          "exceptions": {"type": "array"},
+          "frames": {"type": "array"},
+          "suggested_searches": {"type": "array"}
+        }
+      }
+    },
+    {
+      "name": "apk.report",
+      "summary": "输出带来源与能力边界的 Markdown 分析报告",
+      "engines": ["axml", "dex"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["apk_path"],
+        "properties": {
+          "apk_path": {"type": "string"},
+          "searches": {"type": "array"},
+          "log_text": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    }
+  ],
+  "permissions": {
+    "filesystem": {
+      "read": ["apk_path 指定的单个文件", "log_path 指定的单个文件"],
+      "write": []
+    },
+    "network": false,
+    "process": {
+      "exec": ["jadx", "apktool"],
+      "note": "仅在这两个外部引擎已安装且用户调用对应能力时启动；argv 直传，不经 shell"
+    },
+    "device": []
+  },
+  "dependencies": [
+    {
+      "name": "jadx",
+      "kind": "binary",
+      "executable": "jadx",
+      "optional": true,
+      "provides": ["apk.class.decompile"]
+    },
+    {
+      "name": "apktool",
+      "kind": "binary",
+      "executable": "apktool",
+      "optional": true,
+      "provides": ["apk.smali.inspect"]
+    }
+  ],
+  "lifecycle": {
+    "health": "engine.probe()",
+    "entry": "capabilities.py"
+  },
+  "provenance": [
+    {
+      "engine": "dex",
+      "mode": "reimplemented",
+      "repo": "https://source.android.com/docs/core/runtime/dex-format",
+      "commit": "n/a",
+      "license": "public-spec",
+      "notes": "DEX 文件结构按公开格式规范独立实现，未复制任何项目源码"
+    },
+    {
+      "engine": "axml",
+      "mode": "reimplemented",
+      "repo": "https://android.googlesource.com/platform/frameworks/base/",
+      "commit": "n/a",
+      "license": "Apache-2.0",
+      "notes": "二进制 XML 的 chunk 结构按公开格式说明独立实现"
+    },
+    {
+      "engine": "jadx",
+      "mode": "api",
+      "repo": "https://github.com/skylot/jadx",
+      "commit": "n/a",
+      "license": "Apache-2.0",
+      "notes": "仅通过命令行调用，不链接、不复制源码；未安装时能力标 unsupported"
+    },
+    {
+      "engine": "apktool",
+      "mode": "api",
+      "repo": "https://github.com/iBotPeaches/Apktool",
+      "commit": "n/a",
+      "license": "Apache-2.0",
+      "notes": "仅通过命令行调用，不链接、不复制源码；未安装时能力标 unsupported"
+    },
+    {
+      "engine": "design",
+      "mode": "reference-only",
+      "repo": "https://github.com/MG1937/ASC",
+      "commit": "n/a",
+      "license": "Apache-2.0",
+      "notes": "参考其跨 DEX 查询与按需查看的功能切分；代码未复用"
+    }
+  ],
+  "security": {
+    "defaultReadOnly": true,
+    "requiresConfirmation": ["apk.class.decompile", "apk.smali.inspect"],
+    "notes": "不安装、不启动、不动态执行；不重新打包、不签名、不分发任何 APK"
+  }
+}
