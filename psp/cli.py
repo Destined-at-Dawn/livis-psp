@@ -165,6 +165,33 @@ def cmd_engines(args) -> int:
     return 0
 
 
+def cmd_scaffold(args) -> int:
+    """从一个仓库地址或一段想法，生成可校验的插件草稿。"""
+    from . import github, scaffold
+
+    if not args.repo:
+        _emit({"ok": False, "error": {"code": "PSP-E009",
+                                      "message": "需要 --repo <github 地址>；只给想法时请配合 --repo 说明要接哪个项目"}},
+              as_json=True)
+        return 1
+    try:
+        owner, repo, ref = github.parse_repo_url(args.repo)
+        audit = github.audit(owner, repo, ref=ref)
+        draft = scaffold.build(audit, Path(args.out), intent=args.idea or "",
+                               plugin_id=args.id or "")
+    except PspError as exc:
+        _emit({"ok": False, "error": exc.as_dict()}, as_json=True)
+        return 1
+    _emit({
+        "ok": True,
+        **draft.as_dict(),
+        "findings": [f.as_dict() for f in draft.findings],
+        "next": [f"看 {Path(args.out) / 'AUDIT.md'} 的【待补清单】",
+                 f"补完后运行：python -m psp validate {args.out}"],
+    }, as_json=True)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="psp", description="PSP 插件标准协议命令行")
     parser.add_argument("--home", help=f"PSP 数据目录，默认 {default_home()}")
@@ -210,6 +237,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--plugin")
     p.add_argument("--path", help="插件目录，默认 plugins/apk-inspector")
     p.set_defaults(func=cmd_engines)
+
+    p = sub.add_parser("scaffold", help="从 GitHub 仓库生成插件草稿（不执行上游代码）")
+    p.add_argument("--repo", required=True, help="仓库地址，如 https://github.com/owner/repo")
+    p.add_argument("--out", required=True, help="输出目录（必须为空）")
+    p.add_argument("--idea", default="", help="你想用它做什么，写进审计报告作为待补提示")
+    p.add_argument("--id", default="", help="插件 ID，默认按 owner.repo 生成")
+    p.set_defaults(func=cmd_scaffold)
     return parser
 
 

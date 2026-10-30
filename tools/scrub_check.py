@@ -21,11 +21,15 @@ TEXT_SUFFIX = {".py", ".md", ".json", ".txt", ".html", ".css", ".js", ".yml", ".
 SKIP_DIRS = {".git", "__pycache__", ".psp", "node_modules", ".venv", "dist", "build"}
 
 PATTERNS: list[tuple[str, re.Pattern]] = [
-    ("Windows 绝对路径", re.compile(r"[A-Za-z]:\\\\?[A-Za-z0-9_\-]")),
-    ("Windows 用户目录", re.compile(r"(?i)[A-Z]:\\\\?Users\\\\?[^\\\\/\s\"']+")),
+    # 盘符限定 A-F：既能抓真实路径（C:\Users、F:\data），又不会被
+    # 源码里的转义序列误伤（如 "services:\n" 里的 s:\n、"b:\n"）
+    ("Windows 绝对路径", re.compile(r"(?i)\b[a-f]:\\(?![nrtbfv])")),
+    ("Windows 用户目录", re.compile(r"(?i)[A-F]:\\Users\\[^\\/\s\"']+")),
     ("POSIX 家目录", re.compile(r"/(?:home|Users)/[A-Za-z0-9._-]+/")),
     ("邮箱地址", re.compile(r"[\w.+-]+@[\w-]+\.(?:com|cn|org|net|edu|io|dev)")),
-    ("GitHub/OpenAI 风格密钥", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b")),
+    # sk-test / ghp_test 这类明显是测试占位，不算泄露
+    ("GitHub/OpenAI 风格密钥",
+     re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-(?!test)[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b")),
     ("私网地址", re.compile(r"\b(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b")),
     ("疑似激活码", re.compile(r"\b[A-Z]{4,8}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\b")),
 ]

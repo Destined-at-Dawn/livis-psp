@@ -93,6 +93,40 @@ python -m psp install examples/hello-plugin
 python -m psp exec --capability hello.greet --params '{"name":"Ada"}'
 ```
 
+## 看到一个仓库，先让它生成骨架
+
+```bash
+python -m psp scaffold \
+  --repo https://github.com/microsoft/markitdown \
+  --out drafts/markitdown \
+  --idea "把 PDF 和 Office 文档转成 Markdown"
+```
+
+产物（目录必须为空，不会覆盖任何已有文件）：
+
+```
+drafts/markitdown/
+├── plugin.json        已通过 psp validate 的清单
+├── capabilities.py    适配器骨架，故意不能跑，执行时明确告诉你缺什么
+├── AUDIT.md           仓库事实、入口探测证据、许可证判定、待补清单
+└── draft.json         生成元信息与原始探测结果
+```
+
+它做的事：读仓库元数据与少量清单文件，判断这个项目**怎么被调用**——pip 安装后有没有命令、
+npm bin 是什么、cargo 有没有二进制、是不是 docker 服务端、是不是 MCP 服务端。
+monorepo 会向下探两层（`packages/<包>/pyproject.toml`）。
+
+它不做的事，也做不到：**判断你想用它做什么**。能力语义、参数取舍、错误处理属于产品判断，
+猜出来的结果是"看着能跑、实际会错"。所以适配器里只有一个 `PSP-E015` 加一份下一步清单。
+
+`scaffold` 不克隆仓库、不执行任何上游代码、不下载压缩包，只走 GitHub 公开 API 读文本文件。
+默认匿名访问（每小时 60 次），设置 `GITHUB_TOKEN` 可提高限额。
+
+**为什么只支持仓库链接和一段想法，不支持截图和别人的 demo：**
+截图与录屏能说明"看起来怎样"，但定不了"接口长什么样"——参数名、返回结构、失败语义都读不出来。
+硬从图片生成代码，产出的是看起来合理但无法验证的东西，比不生成更糟。
+这类输入的正确用法是：先用文字写下你要它做什么（`--idea`），再拿截图去核对实现结果。
+
 ## 规范内容
 
 | 文档 | 内容 |
@@ -124,14 +158,17 @@ tools/          辅助脚本
 - 运行时：Python 进程内、external-cli 子进程（argv 直传、超时、输出限量）
 - 协议：版本化请求响应、稳定错误码、分页、取消、大输出截断
 - 证据：输入哈希、引擎与版本、参数脱敏、可复现命令
+- 脚手架：从 GitHub 链接生成可校验的插件骨架 + 审计报告（含 monorepo 二层探测）
 - APK Inspector：DEX 与二进制 Manifest 解析、分类搜索、组合查询、日志归因、报告
-- 99 个单元与端到端测试，含合成 APK 夹具（多 DEX、中英文、中文含空格路径）
+- 130 个单元与端到端测试，含合成 APK 夹具（多 DEX、中英文、中文含空格路径）
 
 **明确未实现**
 
 - `mcp` / `rest` / `native` 三种 runtime：遇到即报 `PSP-E015`，不假装支持
 - APK 按需反编译与 Smali：依赖 jadx / apktool，未安装时返回 `unsupported` 并给原因
 - 字符串到类的反向引用：需要解析字节码，当前只报字符串存在性与所在 DEX
+- 从截图 / 录屏 / 他人 demo 生成插件：能看出样式，看不出接口契约，见上文说明
+- 自动把仓库变成"能用的插件"：语义判断不可自动化，只生成骨架
 - GUI、Android 端桥接：不在本仓库范围
 
 ## 状态
