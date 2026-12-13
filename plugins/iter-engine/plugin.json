@@ -1,0 +1,128 @@
+{
+  "apiVersion": "psp/v1",
+  "id": "org.linius.iter-engine",
+  "version": "0.1.0",
+  "name": "Iter Engine",
+  "description": "用可证伪目标、三维指标、ICE 假设和测量审计跑本地科学迭代。不执行实验，不调用大模型，不把未过审计的波动写成改进。",
+  "author": {"name": "Linius PSP Contributors", "url": "https://github.com/Destined-at-Dawn/livis-psp"},
+  "source": {
+    "repo": "https://github.com/Destined-at-Dawn/livis-psp",
+    "commit": "n/a",
+    "license": "MIT",
+    "distribution": "bundled"
+  },
+  "runtime": {"type": "python", "entry": "capabilities.py"},
+  "platform": ["windows", "macos", "linux"],
+  "capabilities": [
+    {
+      "name": "iter.init-baseline",
+      "summary": "锁定可证伪目标和主指标、护栏、代价三维基线，并记下事前剖析风险",
+      "engines": ["himc"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["goal", "falsify_if", "metrics", "premortem"],
+        "properties": {
+          "goal": {"type": "string"},
+          "falsify_if": {"type": "string"},
+          "metrics": {"type": "object"},
+          "premortem": {"type": "array"},
+          "structural_bound": {"type": "number"},
+          "iteration_id": {"type": "string"},
+          "title": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "iter.propose-hypothesis",
+      "summary": "添加可证伪假设，计算 ICE，并附上魔鬼代言人追问",
+      "engines": ["himc"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["hypothesis", "impact", "confidence", "effort", "prediction"],
+        "properties": {
+          "iteration_id": {"type": "string"},
+          "hypothesis": {"type": "string"},
+          "impact": {"type": "integer"},
+          "confidence": {"type": "integer"},
+          "effort": {"type": "integer"},
+          "prediction": {"type": "number"},
+          "falsify_if": {"type": "string"},
+          "devil_questions": {"type": "array"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "iter.record-measurement",
+      "summary": "用主指标、护栏和代价做五点抗错觉审计，通过则更新基线，否则写入负假设账本",
+      "engines": ["himc"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["hypothesis_id", "primary", "guardrail", "cost"],
+        "properties": {
+          "iteration_id": {"type": "string"},
+          "hypothesis_id": {"type": "string"},
+          "primary": {"type": "number"},
+          "guardrail": {"type": "number"},
+          "cost": {"type": "number"},
+          "isolated": {"type": "boolean"},
+          "confounds": {"type": "array"},
+          "note": {"type": "string"},
+          "sample_size": {"type": "integer"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "iter.check-convergence",
+      "summary": "检查连续三轮主指标涨跌不足 5%、护栏回退或结构性撞墙，并导出迭代报告",
+      "engines": ["himc"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "iteration_id": {"type": "string"},
+          "delta_threshold": {"type": "number"},
+          "realized_risks": {"type": "array"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    }
+  ],
+  "permissions": {
+    "filesystem": {
+      "read": ["用户显式给出的 workspace 内迭代状态"],
+      "write": ["该 workspace 内由本插件生成的基线、负假设账本和迭代报告"]
+    },
+    "network": false,
+    "process": {"exec": []},
+    "device": []
+  },
+  "dependencies": [],
+  "provenance": [
+    {
+      "engine": "himc",
+      "mode": "reimplemented",
+      "license": "MIT",
+      "notes": "按 HIMC（Hypothesize → Implement → Measure → Conclude）契约独立实现：可证伪目标、主指标/护栏/代价、ICE、魔鬼代言人追问、五点抗错觉审计、连续三轮相对变化小于 5% 的软收敛。上游仓库身份未核实（unresolved），不复制外部实现。本插件只记录测量，不跑实验。"
+    }
+  ],
+  "security": {
+    "defaultReadOnly": true,
+    "requiresConfirmation": [
+      "iter.init-baseline",
+      "iter.propose-hypothesis",
+      "iter.record-measurement",
+      "iter.check-convergence"
+    ],
+    "notes": "无网络。基线一旦锁定，只有审计全部通过的测量才能改写。拒绝凭据字段。不覆盖不是本插件生成的状态文件。"
+  }
+}

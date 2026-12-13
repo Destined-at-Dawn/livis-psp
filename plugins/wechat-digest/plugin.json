@@ -1,0 +1,96 @@
+{
+  "apiVersion": "psp/v1",
+  "id": "org.linius.wechat-digest",
+  "version": "0.1.0",
+  "name": "WeChat Digest",
+  "description": "把已经导出到本地的聊天和文章整理成话题、待办、决定、截止日期和摘要卡片。不打开微信数据库，不登录，不联网，不保留手机号和邮箱原文。",
+  "author": {"name": "Linius PSP Contributors", "url": "https://github.com/Destined-at-Dawn/livis-psp"},
+  "source": {
+    "repo": "https://github.com/Destined-at-Dawn/livis-psp",
+    "commit": "n/a",
+    "license": "MIT",
+    "distribution": "bundled"
+  },
+  "runtime": {"type": "python", "entry": "capabilities.py"},
+  "platform": ["windows", "macos", "linux"],
+  "capabilities": [
+    {
+      "name": "wechat.ingest-messages",
+      "summary": "导入本地 JSON 或 Markdown 聊天/文章导出，拒绝数据库文件和凭据字段",
+      "engines": ["digest"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {"type": "string"},
+          "text": {"type": "string"},
+          "items": {"type": "array"},
+          "format": {"type": "string", "enum": ["auto", "json", "markdown"]},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "wechat.build-digest",
+      "summary": "按话题聚类，抽出待办、决定、截止日期和链接，并给要点排序",
+      "engines": ["digest"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "chat": {"type": "string"},
+          "period": {"type": "string", "enum": ["day", "week"]},
+          "anchor": {"type": "string"},
+          "highlight_limit": {"type": "integer"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "wechat.export-digest",
+      "summary": "导出日或周 Markdown 摘要，以及供界面渲染的 JSON 卡片",
+      "engines": ["digest"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "period": {"type": "string", "enum": ["day", "week"]},
+          "anchor": {"type": "string"},
+          "chat": {"type": "string"},
+          "highlight_limit": {"type": "integer"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    }
+  ],
+  "permissions": {
+    "filesystem": {
+      "read": ["用户显式给出的单个 JSON 或 Markdown 导出", "workspace 内的本地索引"],
+      "write": ["workspace 内由本插件生成的索引、Markdown 摘要和 JSON 卡片"]
+    },
+    "network": false,
+    "process": {"exec": []},
+    "device": []
+  },
+  "dependencies": [],
+  "provenance": [
+    {
+      "engine": "digest",
+      "mode": "reimplemented",
+      "license": "MIT",
+      "notes": "按本地优先的聊天/文章摘要契约独立实现：只读调用方已经导出的 JSON 或 Markdown，聚类话题并抽出待办、决定、截止日期和链接。不连接微信，不读取其数据库。上游仓库身份未核实（unresolved），不复制外部实现。"
+    }
+  ],
+  "security": {
+    "defaultReadOnly": true,
+    "requiresConfirmation": [
+      "wechat.ingest-messages",
+      "wechat.build-digest",
+      "wechat.export-digest"
+    ],
+    "notes": "无网络。路径以 .db / .sqlite / .sqlite3 结尾，或内容以 SQLite 文件头开头时直接拒绝。手机号和邮箱在入库前替换。不覆盖不是本插件生成的摘要文件。"
+  }
+}

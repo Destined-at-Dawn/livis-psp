@@ -200,3 +200,17 @@ JSON Schema 的校验也只实现所需子集，不引入 `jsonschema`。
 **后果**：用户要自己先导出收藏。插件不登录 X，也不下载图片。分类是关键词和形态规则，不是模型判断。
 
 **否决**：为了少一步而调用 X API 或复用上游抓取代码。那会把网络、凭据和别人的实现一起带进来。
+
+---
+
+## ADR-015 研究、迭代和聊天摘要按书面契约重写
+
+**背景**：需要三份本地能力：结构化研究账本、HIMC 迭代（假设、ICE、测量审计、收敛）、聊天与文章摘要。任务书点名了这些方法，但没有给出可核实的仓库地址。psp/v1 的能力名也不能使用下划线。
+
+**决策**：`org.linius.research-engine`、`org.linius.iter-engine`、`org.linius.wechat-digest` 用 Python 标准库独立实现，`provenance.mode` 为 `reimplemented`，许可证 MIT。能力名用点号分段（`research.create-brief` 等），平台写 `windows` / `macos` / `linux`。研究来源只记录不抓取。迭代只审计调用方传入的测量。聊天摘要只吃 JSON 或 Markdown 导出，拒绝数据库文件，并在入库前遮蔽手机号和邮箱。上游身份记为 unresolved，不编造 commit。
+
+**后果**：行为和任务书里的契约对齐，不承诺和任何未核实的上游界面一致。本仓库可以继续以 MIT 分发。
+
+**否决**：`source-reuse` 或 `reference-only` 并填一个没核实的仓库。SOP 要求核不到就写 unresolved，不用推测填。
+
+**否决**：为了少一步去连网页、跑实验或打开聊天数据库。那和 `network: false`、只读导出这两条安全基线冲突。

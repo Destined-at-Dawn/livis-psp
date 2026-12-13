@@ -20,6 +20,7 @@
 | [hfknight/x-bookmarks-sync](https://github.com/hfknight/x-bookmarks-sync) | MIT | TypeScript | 27 | 收藏到 Markdown 笔记的目标参考 | `reference-only` |
 | [dososo/markharbor](https://github.com/dososo/markharbor) | MIT | TypeScript | 5 | 本地优先导出范围参考 | `reference-only` |
 | [web3Tom/x-bookmarks](https://github.com/web3Tom/x-bookmarks) | MIT | Python | 2 | 收藏分类后再写笔记的流程参考 | `reference-only` |
+| 结构化深研 / HIMC 迭代 / 本地聊天摘要 | unresolved | — | — | 任务书中的方法名。没有核实到仓库、LICENSE 与 commit | `reimplemented`，不引用地址 |
 
 ---
 
@@ -140,6 +141,14 @@ apktool 看字节码级细节。
 | web3Tom/x-bookmarks | `bc47eeec426e543b1cac67597aa14ddb5b14e829` | Python，分类后写成 Markdown |
 
 **怎样接触**：尽管许可证允许复用，本插件仍用 `reference-only`。没有读取这三个仓库的实现源码。`plugins/x-bookmark-notes` 只接受已经导出到本地的 JSON、CSV、HTML 或粘贴文本。
+
+## 结构化深研、HIMC 迭代、本地聊天摘要
+
+**状态：unresolved。** 任务书使用了这些方法名，但没有给出可确认的仓库。本轮不猜测 URL、许可证或 commit，也不把它们写成 `reference-only` 的上游。
+
+`plugins/research-engine`、`plugins/iter-engine`、`plugins/wechat-digest` 按书面能力契约独立实现，`provenance.mode` 为 `reimplemented`，插件自身 MIT。研究来源不抓取，迭代不执行实验，聊天摘要不打开数据库。
+
+**如果后续确认了真实地址**，按 `PLUGIN_INTEGRATION_SOP.md` 补审计，不要把推测写进 `provenance.repo`。
 
 ## 许可证判定说明
 
