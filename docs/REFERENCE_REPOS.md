@@ -1,6 +1,6 @@
 # 已审计的外部项目
 
-审计时间：2026-10-29。许可证与 star 数取自 GitHub API 的实时返回，是本机当时的快照，
+审计时间：2026-10-29，其中 learnharness、say-it、blueprint 与三份 X 收藏笔记仓库补记于 2026-12-13。许可证与 star 数取自 GitHub API 的实时返回，是本机当时的快照，
 会随时间变化；许可证以仓库内 LICENSE 文件为准，不以 README 自述为准。
 
 ## 汇总
@@ -14,6 +14,12 @@
 | [lyming99/wzstudy](https://github.com/lyming99/wzstudy) | MIT | Go | 6 | 学习闭环设计参考 | `reference-only` |
 | [microsoft/markitdown](https://github.com/microsoft/markitdown) | MIT | Python | 192,827 | 文档转 Markdown | `api` |
 | `apkq` | 未知 | 未知 | 未知 | **未解析（unresolved）** | 不接入 |
+| [amosblomqvist/learnharness](https://github.com/amosblomqvist/learnharness) | AGPL-3.0 | TypeScript | 17755 | 学习教练工作流参考 | `reference-only` |
+| [henjicc/say-it](https://github.com/henjicc/say-it) | GPL-3.0 | Rust | 105 | 离线转写与字幕工作流参考 | `reference-only` |
+| [wbohui123-sys/blueprint](https://github.com/wbohui123-sys/blueprint) | AGPL-3.0 | JavaScript | 59 | 多节点任务蓝图参考 | `reference-only` |
+| [hfknight/x-bookmarks-sync](https://github.com/hfknight/x-bookmarks-sync) | MIT | TypeScript | 27 | 收藏到 Markdown 笔记的目标参考 | `reference-only` |
+| [dososo/markharbor](https://github.com/dososo/markharbor) | MIT | TypeScript | 5 | 本地优先导出范围参考 | `reference-only` |
+| [web3Tom/x-bookmarks](https://github.com/web3Tom/x-bookmarks) | MIT | Python | 2 | 收藏分类后再写笔记的流程参考 | `reference-only` |
 
 ---
 
@@ -98,6 +104,42 @@ apktool 看字节码级细节。
 不要跳过许可证核实。
 
 ---
+
+## amosblomqvist/learnharness
+
+**审计时点**：2026-12-13。默认分支 `main`，HEAD `811f7cb797b8df8f8b85fb72360076483ab7da29`。未归档。语言 TypeScript。
+
+**许可证**：仓库 `LICENSE` 文件为 GNU Affero General Public License Version 3。GitHub SPDX 标识为 `AGPL-3.0`（旧标识）。任务书写作 `AGPL-3.0-only`。未阅读源文件头，因此不另作 or-later 判断。
+
+**怎样接触**：`reference-only`。没有读实现源码，没有复制，没有打包。本仓库的 `plugins/learn-harness` 是独立的本地 SQLite 学习循环。
+
+## henjicc/say-it
+
+**审计时点**：2026-12-13。默认分支 `main`，HEAD `884afbdeb99dc4e4a824b7e8e54f4099c30d8452`。未归档。语言 Rust。仓库描述包含离线识别、润色与字幕，也包含悬浮球等桌面交互。
+
+**许可证**：`LICENSE` 为 GNU General Public License Version 3。GitHub SPDX 为 `GPL-3.0`。
+
+**怎样接触**：`reference-only`。PSP 插件只做文件级转写接口、规则润色和字幕。全局快捷键与悬浮球留在宿主层。whisper / faster-whisper / sherpa-onnx 是另外的可选引擎，许可证分别是 MIT、MIT、Apache-2.0，不来自 say-it。
+
+## wbohui123-sys/blueprint
+
+**审计时点**：2026-12-13。默认分支 `main`，HEAD `1a35b21f8fc8f52c5f886a2cf783c0f4aea21f35`。未归档。语言 JavaScript。仓库描述是可视化多代理任务蓝图。
+
+**许可证**：`LICENSE` 为 GNU Affero General Public License Version 3。GitHub SPDX 为 `AGPL-3.0`。
+
+**怎样接触**：`reference-only`。`plugins/blueprint-orchestrator` 用本地项目目录实现中书省规划、门下省可封驳、尚书省派发和回奏。不启动上游代理，不画 GUI。
+
+## hfknight/x-bookmarks-sync、dososo/markharbor、web3Tom/x-bookmarks
+
+**审计时点**：2026-12-13。三份 `LICENSE` 文件都是 MIT License。GitHub SPDX 都是 `MIT`。
+
+| 仓库 | 默认分支 HEAD | 形态 |
+|---|---|---|
+| hfknight/x-bookmarks-sync | `876a0824500af340c040c6b4a0078720d5bf9c6b` | TypeScript，把收藏写成 Obsidian 笔记 |
+| dososo/markharbor | `4cfcbe6e9d29b96642e0b7c492c500050f574724` | TypeScript，本地优先导出 |
+| web3Tom/x-bookmarks | `bc47eeec426e543b1cac67597aa14ddb5b14e829` | Python，分类后写成 Markdown |
+
+**怎样接触**：尽管许可证允许复用，本插件仍用 `reference-only`。没有读取这三个仓库的实现源码。`plugins/x-bookmark-notes` 只接受已经导出到本地的 JSON、CSV、HTML 或粘贴文本。
 
 ## 许可证判定说明
 

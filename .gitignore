@@ -7,6 +7,7 @@ __pycache__/
 # PSP 运行时数据（注册表、已安装插件副本）
 .psp/
 psp-home/
+plugins/*/var/
 
 # 测试与调试产物
 *.apk

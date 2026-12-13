@@ -141,8 +141,13 @@ monorepo 会向下探两层（`packages/<包>/pyproject.toml`）。
 
 ```
 psp/            校验器、注册表、运行时、协议、证据
-plugins/        实际插件（目前一个：apk-inspector）
-tests/          99 个测试 + 合成 APK 夹具
+plugins/        实际插件
+  apk-inspector/            APK 只读分析（参考实现）
+  learn-harness/            本地学习教练：摸底、路径、教学、练习、知识图谱
+  voice-studio/             离线转写接口、口语润色、字幕与会议纪要
+  blueprint-orchestrator/   中书省 / 门下省 / 尚书省蓝图编排
+  x-bookmark-notes/         本地 X 收藏导入、分类与 Markdown 笔记
+tests/          单元测试与合成夹具
 schema/         JSON Schema
 docs/           规范与流程
 examples/       最小示例
@@ -160,7 +165,13 @@ tools/          辅助脚本
 - 证据：输入哈希、引擎与版本、参数脱敏、可复现命令
 - 脚手架：从 GitHub 链接生成可校验的插件骨架 + 审计报告（含 monorepo 二层探测）
 - APK Inspector：DEX 与二进制 Manifest 解析、分类搜索、组合查询、日志归因、报告
-- 130 个单元与端到端测试，含合成 APK 夹具（多 DEX、中英文、中文含空格路径）
+- Learn Harness（`org.linius.learn-harness`）：摸底、前置路径、分步教学、练习与知识图谱，状态在本地 SQLite
+- Voice Studio（`org.linius.voice-studio`）：mock / dry-run 转写、口语润色、SRT/VTT、会议纪要；缺本地引擎时返回 `unsupported`
+- Blueprint Orchestrator（`org.linius.blueprint-orchestrator`）：规划、可封驳审议、节点派发与回奏导出
+- X Bookmark Notes（`org.linius.x-bookmark-notes`）：本地 JSON/CSV/HTML/粘贴文本导入、规则分类、幂等 Markdown 与日/周汇总
+- 单元与端到端测试，含合成 APK 夹具（多 DEX、中英文、中文含空格路径）
+
+四个新插件都是洁净室重写，`provenance.mode` 对强传染上游为 `reference-only`，不含上游源码或二进制。入口说明见各目录的 `README.md`。
 
 **明确未实现**
 

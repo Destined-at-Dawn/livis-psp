@@ -1,0 +1,117 @@
+{
+  "apiVersion": "psp/v1",
+  "id": "org.linius.blueprint-orchestrator",
+  "version": "0.1.0",
+  "name": "Blueprint Orchestrator",
+  "description": "按中书省规划、门下省审议、尚书省派发与回奏归档管理本地项目蓝图。不启动外部代理，不绘制图形界面，不调用大模型。",
+  "author": {"name": "LIVIS-PSP contributors", "url": "https://github.com/Destined-at-Dawn/livis-psp"},
+  "source": {
+    "repo": "https://github.com/Destined-at-Dawn/livis-psp",
+    "commit": "n/a",
+    "license": "MIT",
+    "distribution": "bundled"
+  },
+  "runtime": {"type": "python", "entry": "capabilities.py"},
+  "platform": ["windows", "macos", "linux"],
+  "capabilities": [
+    {
+      "name": "blueprint.create",
+      "summary": "按目标与模式创建多节点蓝图及本地项目文件夹",
+      "engines": ["edict"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["goal", "mode"],
+        "properties": {
+          "goal": {"type": "string"},
+          "mode": {"type": "string", "enum": ["think-through", "delegate", "execute"]},
+          "title": {"type": "string"},
+          "nodes": {"type": "array"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "blueprint.review",
+      "summary": "门下省审议：检查完整性、风险与依赖，通过或封驳退回",
+      "engines": ["edict"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["decision"],
+        "properties": {
+          "blueprint_id": {"type": "string"},
+          "project_path": {"type": "string"},
+          "decision": {"type": "string", "enum": ["pass", "veto", "inspect"]},
+          "comment": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "blueprint.node.update",
+      "summary": "更新节点状态、负责人角色与产出路径",
+      "engines": ["edict"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["node_id"],
+        "properties": {
+          "blueprint_id": {"type": "string"},
+          "project_path": {"type": "string"},
+          "node_id": {"type": "string"},
+          "status": {"type": "string", "enum": ["pending", "running", "paused", "done", "blocked"]},
+          "role": {"type": "string", "enum": ["总负责", "组长", "执行"]},
+          "output_path": {"type": "string"},
+          "note": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "blueprint.export",
+      "summary": "导出蓝图 JSON、Mermaid 拓扑与执行回奏",
+      "engines": ["edict"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "blueprint_id": {"type": "string"},
+          "project_path": {"type": "string"},
+          "format": {"type": "string", "enum": ["json", "mermaid", "report", "all"]},
+          "write": {"type": "boolean"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    }
+  ],
+  "permissions": {
+    "filesystem": {
+      "read": ["用户显式指定的项目工作目录"],
+      "write": ["该项目工作目录内的蓝图、节点产出与回奏文件"]
+    },
+    "network": false,
+    "process": {"exec": []},
+    "device": []
+  },
+  "dependencies": [],
+  "provenance": [
+    {
+      "engine": "edict",
+      "mode": "reference-only",
+      "repo": "https://github.com/wbohui123-sys/blueprint",
+      "commit": "1a35b21f8fc8f52c5f886a2cf783c0f4aea21f35",
+      "license": "AGPL-3.0",
+      "notes": "只参考多节点任务蓝图这一交互。编排协议按中书省规划、门下省审议可封驳、尚书省派发、回奏归档独立实现。洁净室重写，未读取、未复制、未打包该提交的源码或二进制。"
+    }
+  ],
+  "security": {
+    "defaultReadOnly": true,
+    "requiresConfirmation": ["blueprint.create", "blueprint.review", "blueprint.node.update", "blueprint.export"],
+    "notes": "写入只落在本次 workspace 下的项目目录。不启动代理进程。"
+  }
+}

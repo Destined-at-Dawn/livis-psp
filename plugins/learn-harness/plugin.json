@@ -1,0 +1,166 @@
+{
+  "apiVersion": "psp/v1",
+  "id": "org.linius.learn-harness",
+  "version": "0.1.0",
+  "name": "Learn Harness",
+  "description": "在本地记录学习主题、前置依赖、教学步骤、练习与知识图谱。不调用大模型，不联网，不把启发式分数当成真实理解程度。",
+  "author": {"name": "LIVIS-PSP contributors", "url": "https://github.com/Destined-at-Dawn/livis-psp"},
+  "source": {
+    "repo": "https://github.com/Destined-at-Dawn/livis-psp",
+    "commit": "n/a",
+    "license": "MIT",
+    "distribution": "bundled"
+  },
+  "runtime": {"type": "python", "entry": "capabilities.py"},
+  "platform": ["windows", "macos", "linux"],
+  "capabilities": [
+    {
+      "name": "learn.diagnose",
+      "summary": "记录学习主题与当前掌握度，生成摸底结构与薄弱点",
+      "engines": ["coach"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["topic", "mastery"],
+        "properties": {
+          "topic": {"type": "string"},
+          "mastery": {"type": "number"},
+          "learner_id": {"type": "string"},
+          "signals": {"type": "array"},
+          "known": {"type": "array"},
+          "goals": {"type": "array"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "learn.plan",
+      "summary": "按前置依赖生成分阶段学习路径",
+      "engines": ["coach"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {"type": "string"},
+          "diagnosis_id": {"type": "string"},
+          "prerequisites": {"type": "array"},
+          "learner_id": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "learn.teach-step",
+      "summary": "推进或记录当前教学步骤与核心命题",
+      "engines": ["coach"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["plan_id"],
+        "properties": {
+          "plan_id": {"type": "string"},
+          "action": {"type": "string", "enum": ["current", "record", "advance"]},
+          "proposition": {"type": "string"},
+          "note": {"type": "string"},
+          "learner_id": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "learn.practice",
+      "summary": "生成或记录练习，并更新掌握度",
+      "engines": ["coach"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {"type": "string"},
+          "plan_id": {"type": "string"},
+          "kind": {"type": "string", "enum": ["recall", "apply", "boundary"]},
+          "prompt": {"type": "string"},
+          "response": {"type": "string"},
+          "score": {"type": "number"},
+          "proposition": {"type": "string"},
+          "learner_id": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "learn.graph.query",
+      "summary": "查询或导出已沉淀的知识图谱",
+      "engines": ["coach"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {"type": "string"},
+          "match": {"type": "string", "enum": ["exact", "contains"]},
+          "relation": {"type": "string"},
+          "format": {"type": "string", "enum": ["json", "markdown"]},
+          "export_path": {"type": "string"},
+          "page": {"type": "integer"},
+          "page_size": {"type": "integer"},
+          "learner_id": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "learn.notes.import",
+      "summary": "导入 Markdown 或纯文本笔记，提取知识点写入图谱",
+      "engines": ["coach"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["topic"],
+        "properties": {
+          "topic": {"type": "string"},
+          "text": {"type": "string"},
+          "path": {"type": "string"},
+          "learner_id": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    }
+  ],
+  "permissions": {
+    "filesystem": {
+      "read": ["用户显式给出的单个笔记文件", "workspace 内的状态库"],
+      "write": ["workspace（默认插件 var/learn-harness）内的 SQLite 与导出文件"]
+    },
+    "network": false,
+    "process": {"exec": []},
+    "device": []
+  },
+  "dependencies": [],
+  "provenance": [
+    {
+      "engine": "coach",
+      "mode": "reference-only",
+      "repo": "https://github.com/amosblomqvist/learnharness",
+      "commit": "811f7cb797b8df8f8b85fb72360076483ab7da29",
+      "license": "AGPL-3.0",
+      "notes": "只参考学习教练这一工作流（摸底、路径、分步、练习、入图）。洁净室重写，未读取、未复制、未打包该提交的源码或二进制。本插件以 MIT 发布。"
+    }
+  ],
+  "security": {
+    "defaultReadOnly": true,
+    "requiresConfirmation": [
+      "learn.diagnose",
+      "learn.plan",
+      "learn.teach-step",
+      "learn.practice",
+      "learn.graph.query",
+      "learn.notes.import"
+    ],
+    "notes": "写入只发生在本次 workspace 内。二次确认由宿主在执行前完成。掌握度与练习分是启发式。"
+  }
+}

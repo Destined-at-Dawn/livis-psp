@@ -1,0 +1,162 @@
+{
+  "apiVersion": "psp/v1",
+  "id": "org.linius.voice-studio",
+  "version": "0.1.0",
+  "name": "Voice Studio",
+  "description": "对已落盘的音视频做离线转写接口、口语润色和字幕导出，并把转写整理成会议纪要。不提供全局快捷键、悬浮球、麦克风实时监听，也不下载模型。",
+  "author": {"name": "LIVIS-PSP contributors", "url": "https://github.com/Destined-at-Dawn/livis-psp"},
+  "source": {
+    "repo": "https://github.com/Destined-at-Dawn/livis-psp",
+    "commit": "n/a",
+    "license": "MIT",
+    "distribution": "bundled"
+  },
+  "runtime": {"type": "python", "entry": "capabilities.py"},
+  "platform": ["windows", "macos", "linux"],
+  "capabilities": [
+    {
+      "name": "voice.transcribe",
+      "summary": "把音视频文件或 mock 字幕整理成带时间戳的片段；缺本地引擎时返回 unsupported",
+      "engines": ["mock", "whisper", "faster-whisper", "sherpa-onnx"],
+      "requires": {"process": true},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "media_path": {"type": "string"},
+          "dry_run": {"type": "boolean"},
+          "mock_cues": {"type": "array"},
+          "mock_srt": {"type": "string"},
+          "engine": {"type": "string"},
+          "invoke": {"type": "boolean"},
+          "model_path": {"type": "string"},
+          "language": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "voice.polish",
+      "summary": "用本地规则去掉口头禅并整理断句与分段",
+      "engines": ["rules"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string"},
+          "segments": {"type": "array"},
+          "fillers": {"type": "array"},
+          "gap_seconds": {"type": "number"},
+          "paragraph_sentences": {"type": "integer"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "voice.subtitle.export",
+      "summary": "把带时间戳的片段导出为 SRT 或 VTT，可合并双语并校验时间轴",
+      "engines": ["subtitle"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["segments"],
+        "properties": {
+          "segments": {"type": "array"},
+          "format": {"type": "string", "enum": ["srt", "vtt"]},
+          "bilingual": {"type": "boolean"},
+          "strict": {"type": "boolean"},
+          "output_path": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "voice.meeting.notes",
+      "summary": "把转写整理成摘要、要点和待办",
+      "engines": ["rules"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string"},
+          "segments": {"type": "array"},
+          "title": {"type": "string"},
+          "attendees": {"type": "array"},
+          "output_path": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    }
+  ],
+  "permissions": {
+    "filesystem": {
+      "read": ["用户显式给出的单个音视频文件", "用户显式给出的本地模型文件或目录"],
+      "write": ["workspace 内的字幕、纪要和转写临时目录"]
+    },
+    "network": false,
+    "process": {"exec": ["whisper"]},
+    "device": []
+  },
+  "dependencies": [
+    {"name": "whisper", "kind": "binary", "executable": "whisper", "optional": true, "provides": ["voice.transcribe"]},
+    {"name": "faster-whisper", "kind": "python", "optional": true, "provides": ["voice.transcribe"]},
+    {"name": "sherpa-onnx", "kind": "binary", "executable": "sherpa-onnx", "optional": true, "provides": ["voice.transcribe"]}
+  ],
+  "provenance": [
+    {
+      "engine": "mock",
+      "mode": "reference-only",
+      "repo": "https://github.com/henjicc/say-it",
+      "commit": "884afbdeb99dc4e4a824b7e8e54f4099c30d8452",
+      "license": "GPL-3.0",
+      "notes": "只参考离线转写、口语润色、字幕这条工作流。洁净室重写，未读取、未复制、未打包该提交的源码或二进制。桌面快捷键与悬浮球不在本插件内。"
+    },
+    {
+      "engine": "rules",
+      "mode": "reference-only",
+      "repo": "https://github.com/henjicc/say-it",
+      "commit": "884afbdeb99dc4e4a824b7e8e54f4099c30d8452",
+      "license": "GPL-3.0",
+      "notes": "润色与纪要规则为本插件自写，不来自上游源码。"
+    },
+    {
+      "engine": "subtitle",
+      "mode": "reimplemented",
+      "repo": "https://www.w3.org/TR/webvtt1/",
+      "commit": "n/a",
+      "license": "public-spec",
+      "notes": "SRT 与 WebVTT 按公开字幕格式独立实现，与 say-it 源码无关。"
+    },
+    {
+      "engine": "whisper",
+      "mode": "api",
+      "repo": "https://github.com/openai/whisper",
+      "commit": "n/a",
+      "license": "MIT",
+      "notes": "可选 CLI。argv 直传，shell 关闭。只接受本地模型文件，不捆绑、不下载。未安装时返回 unsupported。"
+    },
+    {
+      "engine": "faster-whisper",
+      "mode": "api",
+      "repo": "https://github.com/SYSTRAN/faster-whisper",
+      "commit": "n/a",
+      "license": "MIT",
+      "notes": "可选 Python 库。仅当 model_path 是本地目录且能传入 local_files_only 时调用，避免拉取权重。"
+    },
+    {
+      "engine": "sherpa-onnx",
+      "mode": "api",
+      "repo": "https://github.com/k2-fsa/sherpa-onnx",
+      "commit": "n/a",
+      "license": "Apache-2.0",
+      "notes": "只探测可执行文件是否在 PATH。未验证离线 argv，因此探测到也不调用，返回 unsupported。不捆绑二进制。"
+    }
+  ],
+  "security": {
+    "defaultReadOnly": true,
+    "requiresConfirmation": ["voice.transcribe", "voice.subtitle.export", "voice.meeting.notes"],
+    "notes": "无网络。真实转写由宿主确认后才会启动本机已安装的 whisper 或 faster-whisper。"
+  }
+}
