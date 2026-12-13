@@ -10,6 +10,7 @@ import hashlib
 import os
 import platform
 import re
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -58,6 +59,10 @@ def scrub_text(text: str, home: str | None = None) -> str:
         text = text.replace(home.replace("\\", "/"), "~")
     text = EMAIL_RE.sub("<email>", text)
     text = LONG_HEX_RE.sub(lambda m: m.group(0)[:8] + "…", text)
+    temp_root = os.environ.get("TMPDIR") or tempfile.gettempdir()
+    if temp_root and temp_root not in {"/", ""}:
+        text = text.replace(temp_root, "<tmp>")
+        text = text.replace(temp_root.replace("\\", "/"), "<tmp>")
     return text
 
 

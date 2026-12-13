@@ -1,0 +1,130 @@
+{
+  "apiVersion": "psp/v1",
+  "id": "org.linius.x-bookmark-notes",
+  "version": "0.1.0",
+  "name": "X Bookmark Notes",
+  "description": "把本地导出的 X 收藏导入、去重、按规则分类，并写成带 frontmatter 的 Markdown 笔记与汇总页。不登录 X，不读取凭据，不下载媒体。",
+  "author": {"name": "LIVIS-PSP contributors", "url": "https://github.com/Destined-at-Dawn/livis-psp"},
+  "source": {
+    "repo": "https://github.com/Destined-at-Dawn/livis-psp",
+    "commit": "n/a",
+    "license": "MIT",
+    "distribution": "bundled"
+  },
+  "runtime": {"type": "python", "entry": "capabilities.py"},
+  "platform": ["windows", "macos", "linux"],
+  "capabilities": [
+    {
+      "name": "xbookmarks.ingest",
+      "summary": "导入本地 JSON、CSV、HTML 或粘贴文本，按 tweet_id 或 URL 去重后写入本地索引",
+      "engines": ["notebook"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {"type": "string"},
+          "text": {"type": "string"},
+          "items": {"type": "array"},
+          "format": {"type": "string", "enum": ["auto", "json", "csv", "html", "text"]},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "xbookmarks.classify",
+      "summary": "用关键词、正则和形态规则给收藏打分类、标签，并识别线程、链接、代码和教程",
+      "engines": ["notebook"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tweet_ids": {"type": "array"},
+          "rules": {"type": "array"},
+          "save_rules": {"type": "boolean"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "xbookmarks.note.render",
+      "summary": "把收藏渲染成带 YAML frontmatter 的 Markdown，并按内容哈希做幂等增量同步",
+      "engines": ["notebook"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tweet_ids": {"type": "array"},
+          "notes_dir": {"type": "string"},
+          "force": {"type": "boolean"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "xbookmarks.digest",
+      "summary": "按日或按周生成收藏汇总，并刷新索引页",
+      "engines": ["notebook"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "period": {"type": "string", "enum": ["day", "week"]},
+          "anchor": {"type": "string"},
+          "category": {"type": "string"},
+          "notes_dir": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    }
+  ],
+  "permissions": {
+    "filesystem": {
+      "read": ["用户显式给出的单个导出文件", "workspace 内的本地索引"],
+      "write": ["workspace 内的索引，以及 notes_dir 内由本插件生成的 Markdown"]
+    },
+    "network": false,
+    "process": {"exec": []},
+    "device": []
+  },
+  "dependencies": [],
+  "provenance": [
+    {
+      "engine": "notebook",
+      "mode": "reference-only",
+      "repo": "https://github.com/hfknight/x-bookmarks-sync",
+      "commit": "876a0824500af340c040c6b4a0078720d5bf9c6b",
+      "license": "MIT",
+      "notes": "参考把收藏整理成 Obsidian/Markdown 笔记这一目标。洁净室重写，未读取、未复制该仓库源码。上游 MIT 许可不改变本插件不包含其代码这一事实。"
+    },
+    {
+      "engine": "notebook",
+      "mode": "reference-only",
+      "repo": "https://github.com/dososo/markharbor",
+      "commit": "4cfcbe6e9d29b96642e0b7c492c500050f574724",
+      "license": "MIT",
+      "notes": "参考本地优先、可导出 Markdown/JSON/CSV/HTML 这一范围。本插件只读取这些格式，不复制其实现。审计时点的主分支 HEAD 如上，未读取该提交的树。"
+    },
+    {
+      "engine": "notebook",
+      "mode": "reference-only",
+      "repo": "https://github.com/web3Tom/x-bookmarks",
+      "commit": "bc47eeec426e543b1cac67597aa14ddb5b14e829",
+      "license": "MIT",
+      "notes": "参考收藏分类后再写成 Markdown 这一流程。分类规则为本插件自写，不调用外部模型，也不使用 X API。"
+    }
+  ],
+  "security": {
+    "defaultReadOnly": true,
+    "requiresConfirmation": [
+      "xbookmarks.ingest",
+      "xbookmarks.classify",
+      "xbookmarks.note.render",
+      "xbookmarks.digest"
+    ],
+    "notes": "无网络。拒绝任何凭据字段。不覆盖笔记目录里不是本插件生成的文件。不删除用户已有笔记。"
+  }
+}
