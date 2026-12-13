@@ -141,18 +141,26 @@ monorepo 会向下探两层（`packages/<包>/pyproject.toml`）。
 
 ```
 psp/            校验器、注册表、运行时、协议、证据
-plugins/        实际插件
-  apk-inspector/            APK 只读分析（参考实现）
-  learn-harness/            本地学习教练：摸底、路径、教学、练习、知识图谱
-  voice-studio/             离线转写接口、口语润色、字幕与会议纪要
-  blueprint-orchestrator/   中书省 / 门下省 / 尚书省蓝图编排
-  x-bookmark-notes/         本地 X 收藏导入、分类与 Markdown 笔记
+plugins/        实际插件（见下方目录）
 tests/          单元测试与合成夹具
 schema/         JSON Schema
 docs/           规范与流程
 examples/       最小示例
 tools/          辅助脚本
 ```
+
+## 插件目录
+
+| 目录 | ID | 作用 |
+|---|---|---|
+| `plugins/apk-inspector` | `org.livis.apk-inspector` | APK 只读分析：DEX / Manifest 搜索、日志归因与报告 |
+| `plugins/learn-harness` | `org.linius.learn-harness` | 本地学习教练：摸底、路径、教学、练习、知识图谱 |
+| `plugins/voice-studio` | `org.linius.voice-studio` | 离线转写接口、口语润色、字幕与会议纪要 |
+| `plugins/blueprint-orchestrator` | `org.linius.blueprint-orchestrator` | 中书省 / 门下省 / 尚书省蓝图编排 |
+| `plugins/x-bookmark-notes` | `org.linius.x-bookmark-notes` | 本地 X 收藏导入、分类与 Markdown 笔记 |
+| `plugins/research-engine` | `org.linius.research-engine` | 结构化研究简报、证据账本、矛盾与引用报告 |
+| `plugins/iter-engine` | `org.linius.iter-engine` | HIMC 迭代：基线、假设、测量审计与收敛判断 |
+| `plugins/wechat-digest` | `org.linius.wechat-digest` | 本地聊天/文章导出的话题摘要、待办与卡片 |
 
 ## 已实现 / 未实现
 
@@ -169,9 +177,12 @@ tools/          辅助脚本
 - Voice Studio（`org.linius.voice-studio`）：mock / dry-run 转写、口语润色、SRT/VTT、会议纪要；缺本地引擎时返回 `unsupported`
 - Blueprint Orchestrator（`org.linius.blueprint-orchestrator`）：规划、可封驳审议、节点派发与回奏导出
 - X Bookmark Notes（`org.linius.x-bookmark-notes`）：本地 JSON/CSV/HTML/粘贴文本导入、规则分类、幂等 Markdown 与日/周汇总
+- Research Engine（`org.linius.research-engine`）：研究问题、范围、子问题、带来源的证据、矛盾与缺口、引用报告
+- Iter Engine（`org.linius.iter-engine`）：可证伪基线、ICE 假设、五点测量审计、软收敛 / 护栏回退 / 结构性撞墙
+- WeChat Digest（`org.linius.wechat-digest`）：本地 JSON/Markdown 聊天与文章摘要，不读取数据库
 - 单元与端到端测试，含合成 APK 夹具（多 DEX、中英文、中文含空格路径）
 
-四个新插件都是洁净室重写，`provenance.mode` 对强传染上游为 `reference-only`，不含上游源码或二进制。入口说明见各目录的 `README.md`。
+learn-harness、voice-studio、blueprint-orchestrator、x-bookmark-notes 是洁净室重写；强传染上游的 `provenance.mode` 为 `reference-only`。research-engine、iter-engine、wechat-digest 按书面能力契约独立实现（`reimplemented`），上游仓库未核实，不含外部源码或二进制。入口说明见各目录的 `README.md`。
 
 **明确未实现**
 

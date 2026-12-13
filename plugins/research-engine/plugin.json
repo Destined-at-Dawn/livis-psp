@@ -1,0 +1,133 @@
+{
+  "apiVersion": "psp/v1",
+  "id": "org.linius.research-engine",
+  "version": "0.1.0",
+  "name": "Research Engine",
+  "description": "在本地建立结构化研究简报、带来源的证据账本、矛盾与缺口，并导出可引用的 Markdown 报告。不抓取网页，不调用大模型，不把引用当事实。",
+  "author": {"name": "Linius PSP Contributors", "url": "https://github.com/Destined-at-Dawn/livis-psp"},
+  "source": {
+    "repo": "https://github.com/Destined-at-Dawn/livis-psp",
+    "commit": "n/a",
+    "license": "MIT",
+    "distribution": "bundled"
+  },
+  "runtime": {"type": "python", "entry": "capabilities.py"},
+  "platform": ["windows", "macos", "linux"],
+  "capabilities": [
+    {
+      "name": "research.create-brief",
+      "summary": "用研究问题、范围和子问题初始化一份本地研究简报",
+      "engines": ["ledger"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["research_question", "scope"],
+        "properties": {
+          "research_question": {"type": "string"},
+          "scope": {"type": ["string", "object"]},
+          "sub_questions": {"type": "array"},
+          "title": {"type": "string"},
+          "brief_id": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["brief_id", "research_question", "scope", "sub_questions"],
+        "properties": {
+          "brief_id": {"type": "string"},
+          "research_question": {"type": "string"},
+          "scope": {"type": "object"},
+          "sub_questions": {"type": "array"}
+        }
+      }
+    },
+    {
+      "name": "research.add-evidence",
+      "summary": "把带来源、置信档和标签的主张写入 JSON 与 Markdown 证据账本",
+      "engines": ["ledger"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["brief_id", "claim", "source", "confidence"],
+        "properties": {
+          "brief_id": {"type": "string"},
+          "claim": {"type": "string"},
+          "source": {"type": "string"},
+          "confidence": {"type": "string", "enum": ["high", "medium", "low", "unverified"]},
+          "tags": {"type": "array"},
+          "sub_questions": {"type": "array"},
+          "stance": {"type": "string", "enum": ["supports", "contradicts", "contextual"]},
+          "polarity": {"type": "string", "enum": ["affirm", "deny", "neutral"]},
+          "subject": {"type": "string"},
+          "value": {"type": "number"},
+          "unit": {"type": "string"},
+          "quote": {"type": "string"},
+          "conflicts_with": {"type": "array"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "research.detect-contradictions",
+      "summary": "标出同源主题下冲突的主张，并列出没有证据或证据过弱的缺口",
+      "engines": ["ledger"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["brief_id"],
+        "properties": {
+          "brief_id": {"type": "string"},
+          "overlap": {"type": "number"},
+          "value_tolerance": {"type": "number"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    },
+    {
+      "name": "research.export-report",
+      "summary": "导出带引用链接的 Markdown 研究报告，以及可供知识库导入的 JSON 摘要",
+      "engines": ["ledger"],
+      "requires": {},
+      "inputSchema": {
+        "type": "object",
+        "required": ["brief_id"],
+        "properties": {
+          "brief_id": {"type": "string"},
+          "workspace": {"type": "string"}
+        }
+      },
+      "outputSchema": {"type": "object"}
+    }
+  ],
+  "permissions": {
+    "filesystem": {
+      "read": ["用户显式给出的 workspace 内研究简报"],
+      "write": ["该 workspace 内由本插件生成的简报、账本与报告"]
+    },
+    "network": false,
+    "process": {"exec": []},
+    "device": []
+  },
+  "dependencies": [],
+  "provenance": [
+    {
+      "engine": "ledger",
+      "mode": "reimplemented",
+      "license": "MIT",
+      "notes": "按结构化深研契约独立实现：研究问题、范围、子问题、带来源的主张、置信档、矛盾、证据缺口、引用报告。上游仓库身份未核实（unresolved），因此不引用、不复制任何外部实现。来源 URL 只作引用，不抓取。"
+    }
+  ],
+  "security": {
+    "defaultReadOnly": true,
+    "requiresConfirmation": [
+      "research.create-brief",
+      "research.add-evidence",
+      "research.detect-contradictions",
+      "research.export-report"
+    ],
+    "notes": "无网络。写入只落在本次 workspace 的简报目录。不覆盖不是本插件生成的报告文件。拒绝凭据字段。"
+  }
+}

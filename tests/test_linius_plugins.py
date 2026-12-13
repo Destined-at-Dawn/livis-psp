@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""四个洁净室插件的装载、健康检查与冒烟执行。"""
+"""洁净室插件的装载、健康检查与冒烟执行。"""
 from __future__ import annotations
 
 import tempfile
@@ -17,6 +17,9 @@ PLUGINS = {
     "org.linius.voice-studio": ROOT / "plugins" / "voice-studio",
     "org.linius.blueprint-orchestrator": ROOT / "plugins" / "blueprint-orchestrator",
     "org.linius.x-bookmark-notes": ROOT / "plugins" / "x-bookmark-notes",
+    "org.linius.research-engine": ROOT / "plugins" / "research-engine",
+    "org.linius.iter-engine": ROOT / "plugins" / "iter-engine",
+    "org.linius.wechat-digest": ROOT / "plugins" / "wechat-digest",
 }
 
 
@@ -73,6 +76,37 @@ class LiniusPluginSmokeTests(unittest.TestCase):
             })
             self.assertEqual(ingested["status"], "ok", ingested)
             self.assertEqual(ingested["data"]["inserted"], 1)
+            brief = executor.execute({
+                "capability": "research.create-brief",
+                "params": {"research_question": "冒烟问题", "scope": "冒烟范围"},
+            })
+            self.assertEqual(brief["status"], "ok", brief)
+            self.assertNotIn(str(home), str(brief["evidence"]))
+            baseline = executor.execute({
+                "capability": "iter.init-baseline",
+                "params": {
+                    "goal": "降低延迟",
+                    "falsify_if": "主指标没有下降",
+                    "metrics": {
+                        "primary": {"name": "latency", "unit": "ms", "direction": "down", "baseline": 100},
+                        "guardrail": {"name": "errors", "unit": "ratio", "direction": "down", "baseline": 0.01, "max_regression": 0.01},
+                        "cost": {"name": "usd", "unit": "usd", "direction": "down", "baseline": 1, "budget": 2},
+                    },
+                    "premortem": ["样本不足"],
+                },
+            })
+            self.assertEqual(baseline["status"], "ok", baseline)
+            digest = executor.execute({
+                "capability": "wechat.ingest-messages",
+                "params": {"items": [{
+                    "chat": "群",
+                    "sender": "甲",
+                    "text": "你好",
+                    "sent_at": "2026-12-13T00:00:00Z",
+                }]},
+            })
+            self.assertEqual(digest["status"], "ok", digest)
+            self.assertEqual(digest["data"]["inserted"], 1)
             registry.uninstall("org.linius.learn-harness")
             self.assertNotIn("org.linius.learn-harness", {row["id"] for row in registry.rows()})
             kept = list(Path(home).rglob(".removed-*"))
